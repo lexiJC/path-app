@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grove Street — PATH Arrivals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0e17;
+      --card: #111827;
+      --card2: #0f1623;
+      --border: #1e293b;
+      --accent: #3b82f6;
+      --accent-dim: rgba(59,130,246,0.15);
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --text-dimmer: #475569;
+      --red: #D93A30;
+      --orange: #FF9900;
+      --green: #65C100;
+      --blue: #4D92FB;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --live-green: #22c55e;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 40px 40px;
+      color: var(--text);
+      font-family: 'Outfit', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 0 0 2rem 0;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17,24,39,0.8);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .path-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b6fd4 0%, #7c3aed 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: #fff;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      flex: 1;
+    }
+
+    .header-title h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #f1f5f9;
+    }
+
+    .header-title .subtitle {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-left: auto;
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .live-pill.live {
+      background: rgba(34,197,94,0.15);
+      color: var(--live-green);
+      border: 1px solid rgba(34,197,94,0.3);
+    }
+
+    .live-pill.stale {
+      background: rgba(239,68,68,0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .live-pill.live .live-dot {
+      background: var(--live-green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .live-pill.stale .live-dot {
+      background: var(--danger);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    #clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    /* ── Main content ─────────────────────────────────────────── */
+    main {
+      max-width: 860px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+
+    .direction-section {
+      margin-bottom: 1.75rem;
+      animation: slide-in 0.3s ease both;
+    }
+
+    .direction-section:nth-child(2) { animation-delay: 0.08s; }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .direction-header {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-dimmer);
+      padding: 0 0.25rem 0.6rem 0.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.5rem;
+    }
+
+    .destination-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .destination-card:hover {
+      border-color: rgba(59,130,246,0.3);
+    }
+
+    .color-strip {
+      width: 6px;
+      align-self: stretch;
+      flex-shrink: 0;
+    }
+
+    .dest-name {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      padding: 0.85rem 0.8rem 0.85rem 0.9rem;
+      min-width: 0;
+    }
+
+    .chips {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.75rem 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+
+    .chip-primary {
+      font-size: 1.05rem;
+      background: rgba(59,130,246,0.12);
+      color: #93c5fd;
+      border: 1px solid rgba(59,130,246,0.25);
+    }
+
+    .chip-secondary {
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.04);
+      color: var(--text-dim);
+      border: 1px solid rgba(255,255,255,0.07);
+      opacity: 0.7;
+    }
+
+    .chip.empty {
+      color: var(--text-dimmer);
+    }
+
+    .chip.now {
+      color: var(--gold);
+      background: rgba(245,158,11,0.12);
+      border-color: rgba(245,158,11,0.25);
+    }
+
+    .chip.delayed {
+      color: var(--danger);
+      background: rgba(239,68,68,0.12);
+      border-color: rgba(239,68,68,0.25);
+    }
+
+    .chip.estimated {
+      font-style: italic;
+      opacity: 0.65;
+    }
+
+    .chip.estimated::after {
+      content: '*';
+      font-size: 0.6em;
+      vertical-align: super;
+      margin-left: 1px;
+    }
+
+    /* ── Schedule panel ───────────────────────────────────────── */
+    .schedule-panel {
+      max-width: 860px;
+      margin: 0 auto 1.5rem auto;
+      padding: 0 1rem;
+    }
+
+    .schedule-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+      padding: 0.75rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      user-select: none;
+      list-style: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .schedule-toggle:hover { color: var(--text); border-color: rgba(59,130,246,0.3); }
+
+    details[open] .schedule-toggle {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-bottom-color: transparent;
+    }
+
+    .schedule-toggle::marker,
+    .schedule-toggle::-webkit-details-marker { display: none; }
+
+    .toggle-arrow {
+      margin-left: auto;
+      transition: transform 0.2s;
+      font-size: 0.75rem;
+      color: var(--text-dimmer);
+    }
+
+    details[open] .toggle-arrow { transform: rotate(180deg); }
+
+    .period-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(59,130,246,0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59,130,246,0.35);
+    }
+
+    .schedule-body {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+      padding: 1rem;
+    }
+
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .schedule-table th {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dimmer);
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .schedule-table td {
+      padding: 0.5rem 0.6rem;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      color: var(--text-dim);
+    }
+
+    .schedule-table tr:last-child td { border-bottom: none; }
+
+    .schedule-table tr.current-period td {
+      background: rgba(59,130,246,0.08);
+      color: var(--text);
+    }
+
+    .schedule-table tr.current-period td:first-child {
+      border-left: 3px solid var(--accent);
+      padding-left: calc(0.6rem - 3px);
+    }
+
+    .sched-label { font-weight: 600; color: var(--text-dim); }
+
+    .route-tag {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .schedule-note {
+      margin-top: 0.75rem;
+      font-size: 0.72rem;
+      color: var(--text-dimmer);
+      font-style: italic;
+      padding: 0 0.25rem;
+    }
+
+    /* ── Footer ───────────────────────────────────────────────── */
+    footer {
+      max-width: 860px;
+      margin: 0.5rem auto 0 auto;
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.72rem;
+      color: var(--text-dimmer);
+    }
+
+    .source-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 520px) {
+      header { padding: 0.9rem 1rem; gap: 0.75rem; }
+      .header-title h1 { font-size: 1.1rem; }
+      #clock { display: none; }
+
+      .destination-card { flex-wrap: wrap; }
+      .dest-name { padding-bottom: 0; }
+      .chips {
+        width: 100%;
+        padding-top: 0.5rem;
+        padding-left: 1.5rem;
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<header>
+  <div class="path-icon">PATH</div>
+  <div class="header-title">
+    <h1>Grove Street</h1>
+    <div class="subtitle">Live Arrivals</div>
+  </div>
+  <div class="header-right">
+    <div class="live-pill {% if initial_data.is_live %}live{% else %}stale{% endif %}" id="live-pill">
+      <div class="live-dot"></div>
+      <span id="live-label">{% if initial_data.is_live %}LIVE{% else %}STALE{% endif %}</span>
+    </div>
+    <div id="clock"></div>
+  </div>
+</header>
+
+<!-- ── Arrivals ────────────────────────────────────────────────── -->
+<main id="arrivals-container">
+  {% for direction in initial_data.directions %}
+  <section class="direction-section">
+    <div class="direction-header">{{ direction.label }}</div>
+    {% for dest in direction.destinations %}
+    <div class="destination-card">
+      <div class="color-strip" style="background:{{ dest.color }}"></div>
+      <span class="dest-name">{{ dest.headsign }}</span>
+      <div class="chips">
+        {% for train in dest.trains %}
+        {% set chip_class = 'chip-primary' if loop.first else 'chip-secondary' %}
+        {% if train.time_str == '—' %}
+          {% set state_class = 'empty' %}
+        {% elif train.status == 'DELAYED' or train.time_str == 'Delayed' %}
+          {% set state_class = 'delayed' %}
+        {% elif train.time_str == 'Now' %}
+          {% set state_class = 'now' %}
+        {% else %}
+          {% set state_class = '' %}
+        {% endif %}
+        <span class="chip {{ chip_class }}{% if train.estimated %} estimated{% endif %}{% if state_class %} {{ state_class }}{% endif %}">{{ train.time_str }}</span>
+        {% endfor %}
+        {% if dest.trains | length == 0 %}
+        <span class="chip chip-primary empty">&mdash;</span>
+        <span class="chip chip-secondary empty">&mdash;</span>
+        <span class="chip chip-secondary empty">&mdash;</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% if not initial_data.directions %}
+  <div style="text-align:center;color:var(--text-dimmer);padding:3rem 1rem;font-size:0.9rem;">
+    Waiting for train data&hellip;
+  </div>
+  {% endif %}
+</main>
+
+<!-- ── Schedule panel ─────────────────────────────────────────── -->
+<div class="schedule-panel">
+  <details>
+    <summary class="schedule-toggle">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Service Schedule
+      <span class="period-badge" id="period-badge">&mdash;</span>
+      <span class="toggle-arrow">▼</span>
+    </summary>
+    <div class="schedule-body">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th>Time Period</th>
+            <th><span class="route-tag" style="background:rgba(217,58,48,0.2);color:#f87171;">NWK–WTC</span></th>
+            <th><span class="route-tag" style="background:rgba(255,153,0,0.2);color:#fb923c;">JSQ–33 / HOB–33</span></th>
+            <th><span class="route-tag" style="background:rgba(101,193,0,0.2);color:#86efac;">HOB–WTC</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-period="rush">
+            <td class="sched-label">Wkday Rush<br><small style="font-weight:400;color:var(--text-dimmer)">7–9a &amp; 4:30–7p</small></td>
+            <td>6 min</td>
+            <td>6 min</td>
+            <td>6 min</td>
+          </tr>
+          <tr data-period="midday">
+            <td class="sched-label">Wkday Midday<br><small style="font-weight:400;color:var(--text-dimmer)">9a–4:30p</small></td>
+            <td>12 min</td>
+            <td>12 min</td>
+            <td>12 min</td>
+          </tr>
+          <tr data-period="evening">
+            <td class="sched-label">Wkday Evening<br><small style="font-weight:400;color:var(--text-dimmer)">7–11p</small></td>
+            <td>12 min</td>
+            <td>12 min</td>
+            <td>12 min</td>
+          </tr>
+          <tr data-period="overnight">
+            <td class="sched-label">Overnight<br><small style="font-weight:400;color:var(--text-dimmer)">11p–6a</small></td>
+            <td>35 min</td>
+            <td>35 min</td>
+            <td>35 min</td>
+          </tr>
+          <tr data-period="weekend-day">
+            <td class="sched-label">Weekend Day<br><small style="font-weight:400;color:var(--text-dimmer)">10a–9p</small></td>
+            <td>10 min</td>
+            <td>10 min</td>
+            <td>10 min</td>
+          </tr>
+          <tr data-period="weekend-off">
+            <td class="sched-label">Weekend Off-peak<br><small style="font-weight:400;color:var(--text-dimmer)">6–10a &amp; 9p–12a</small></td>
+            <td>20 min</td>
+            <td>20 min</td>
+            <td>20 min</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="schedule-note">&#9432; Weekend PATH service between NJ and WTC/33rd St is planned to resume May 2026.</p>
+    </div>
+  </details>
+</div>
+
+<!-- ── Footer ─────────────────────────────────────────────────── -->
+<footer>
+  <span>Last updated:</span>
+  <span id="last-updated" style="font-family:'JetBrains Mono',monospace;">{{ initial_data.last_updated }}</span>
+  <span class="source-badge" id="source-badge">{{ initial_data.source or '—' }}</span>
+  <span style="margin-left:auto;">Auto-refresh 15s</span>
+</footer>
+
+<script>
+  // ── Clock ─────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('clock').textContent = `${h}:${pad(m)}:${pad(s)} ${ampm}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Schedule period detection ─────────────────────────────────
+  const PERIODS = [
+    { id: 'rush',        name: 'Rush Hour',
+      test: (h, wd) => wd && ((h >= 7 && h < 9) || (h >= 16.5 && h < 19)) },
+    { id: 'midday',      name: 'Midday',
+      test: (h, wd) => wd && h >= 9 && h < 16.5 },
+    { id: 'evening',     name: 'Evening',
+      test: (h, wd) => wd && h >= 19 && h < 23 },
+    { id: 'overnight',   name: 'Overnight',
+      test: (h, _wd) => h >= 23 || h < 6 },
+    { id: 'weekend-day', name: 'Weekend Day',
+      test: (h, wd) => !wd && h >= 10 && h < 21 },
+    { id: 'weekend-off', name: 'Weekend Off-peak',
+      test: (h, wd) => !wd && (h < 10 || h >= 21) },
+  ];
+
+  function getCurrentPeriod() {
+    const now = new Date();
+    const h = now.getHours() + now.getMinutes() / 60;
+    const wd = now.getDay() >= 1 && now.getDay() <= 5;
+    return PERIODS.find(p => p.test(h, wd)) || PERIODS[3];
+  }
+
+  function highlightSchedulePeriod() {
+    const period = getCurrentPeriod();
+    document.getElementById('period-badge').textContent = period.name;
+    document.querySelectorAll('.schedule-table tr[data-period]').forEach(row => {
+      row.classList.toggle('current-period', row.dataset.period === period.id);
+    });
+  }
+
+  highlightSchedulePeriod();
+  setInterval(highlightSchedulePeriod, 60000);
+
+  // ── Dashboard update ──────────────────────────────────────────
+  function chipClass(train, index) {
+    const size = index === 0 ? 'chip-primary' : 'chip-secondary';
+    let state = '';
+    if (train.time_str === '\u2014' || train.time_str === '') {
+      state = 'empty';
+    } else if (train.status === 'DELAYED' || train.time_str === 'Delayed') {
+      state = 'delayed';
+    } else if (train.time_str === 'Now') {
+      state = 'now';
+    }
+    const est = train.estimated ? 'estimated' : '';
+    return `chip ${size} ${state} ${est}`.trim().replace(/\s+/g, ' ');
+  }
+
+  function renderDirections(directions) {
+    if (!directions || directions.length === 0) {
+      return '<div style="text-align:center;color:var(--text-dimmer);padding:3rem 1rem;font-size:0.9rem;">Waiting for train data&hellip;</div>';
+    }
+    return directions.map(dir => {
+      const dests = dir.destinations.map(dest => {
+        const chips = dest.trains.length > 0
+          ? dest.trains.map((t, i) => `<span class="${chipClass(t, i)}">${escHtml(t.time_str)}</span>`).join('')
+          : '<span class="chip chip-primary empty">&mdash;</span><span class="chip chip-secondary empty">&mdash;</span><span class="chip chip-secondary empty">&mdash;</span>';
+        return `
+          <div class="destination-card">
+            <div class="color-strip" style="background:${escHtml(dest.color)}"></div>
+            <span class="dest-name">${escHtml(dest.headsign)}</span>
+            <div class="chips">${chips}</div>
+          </div>`;
+      }).join('');
+      return `
+        <section class="direction-section">
+          <div class="direction-header">${escHtml(dir.label)}</div>
+          ${dests}
+        </section>`;
+    }).join('');
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function updateDashboard(data) {
+    // Arrivals
+    document.getElementById('arrivals-container').innerHTML = renderDirections(data.directions);
+
+    // Live pill
+    const pill = document.getElementById('live-pill');
+    const lbl  = document.getElementById('live-label');
+    pill.className = 'live-pill ' + (data.is_live ? 'live' : 'stale');
+    lbl.textContent = data.is_live ? 'LIVE' : 'STALE';
+
+    // Footer
+    document.getElementById('last-updated').textContent = data.last_updated || '\u2014';
+    document.getElementById('source-badge').textContent = data.source || '\u2014';
+  }
+
+  // ── Auto-refresh ──────────────────────────────────────────────
+  async function fetchArrivals() {
+    try {
+      const resp = await fetch('/api/arrivals', { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      updateDashboard(data);
+    } catch (e) {
+      console.warn('Fetch failed:', e);
+    }
+  }
+
+  setInterval(fetchArrivals, 15000);
+</script>
+</body>
+</html>

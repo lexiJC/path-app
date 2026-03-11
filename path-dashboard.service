@@ -1,0 +1,24 @@
+[Unit]
+Description=PATH Arrivals Dashboard (Grove Street)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=path
+Group=path
+WorkingDirectory=/opt/path-dashboard
+ExecStart=/opt/path-dashboard/venv/bin/python run.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/path-dashboard/logs
+# Optional: set these to enable HTTP Basic Auth as a second factor
+# Environment=DASHBOARD_USER=yourusername
+# Environment=DASHBOARD_PASS=yourpassword
+
+[Install]
+WantedBy=multi-user.target

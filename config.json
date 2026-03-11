@@ -1,5 +1,8 @@
 {
-  "station": "HOB",
+  "station": "GRV",
+  "razza_api_url": "https://path.api.razza.dev/v1/stations/{station}/realtime",
+  "panynj_api_url": "https://www.panynj.gov/bin/portauthority/ridepath.json",
+  "api_timeout": 5,
   "poll_baseline_seconds": 30,
   "poll_aggressive_seconds": 15,
   "poll_relaxed_seconds": 90,
@@ -12,6 +15,10 @@
   "stale_no_change_polls": 3,
   "stale_failure_polls": 3,
   "stale_after_seconds": 120,
-  "max_cards": 5,
-  "font_family": "Inter, Segoe UI, Arial"
+  "max_cards": 10,
+  "trains_per_line": 3,
+  "host": "127.0.0.1",
+  "port": 5000,
+  "debug": false,
+  "log_file": "logs/path-dashboard.log"
 }

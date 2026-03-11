@@ -1,0 +1,39 @@
+# Cloudflare Tunnel config for PATH Dashboard at path.lexithelab.com
+#
+# SETUP STEPS (run as the 'path' user on your Ubuntu 22.04 LXC):
+#
+# 1. Install cloudflared:
+#    curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb \
+#      -o /tmp/cloudflared.deb && sudo dpkg -i /tmp/cloudflared.deb
+#
+# 2. Authenticate with your Cloudflare account:
+#    cloudflared tunnel login
+#
+# 3. Create the tunnel (generates a UUID and credentials file):
+#    cloudflared tunnel create path-dashboard
+#    # Note the tunnel ID printed, e.g. "abc12345-..."
+#
+# 4. Copy this file to ~/.cloudflared/config.yml and fill in TUNNEL_ID below.
+#
+# 5. Route DNS through the tunnel (updates your Cloudflare DNS automatically):
+#    cloudflared tunnel route dns path-dashboard path.lexithelab.com
+#
+# 6. Install as a systemd service:
+#    sudo cp path-cloudflared.service /etc/systemd/system/
+#    sudo systemctl daemon-reload && sudo systemctl enable --now path-cloudflared
+#
+# OPTIONAL SECURITY LAYER:
+#   In the Cloudflare dashboard → Zero Trust → Access → Applications,
+#   add path.lexithelab.com and choose an identity provider (email OTP,
+#   Google OAuth, etc.) for an extra login gate in front of the tunnel.
+
+tunnel: YOUR_TUNNEL_ID_HERE
+credentials-file: /home/path/.cloudflared/YOUR_TUNNEL_ID_HERE.json
+
+ingress:
+  - hostname: path.lexithelab.com
+    service: http://127.0.0.1:5000
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+  - service: http_status:404
